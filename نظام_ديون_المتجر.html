@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام إدارة ديون المتجر</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#10192E;
+    --navy-light:#1B2740;
+    --bg:#F5F6FA;
+    --paper:#FFFFFF;
+    --gold:#C9973E;
+    --gold-dark:#A87B2C;
+    --green:#1E9E64;
+    --green-bg:#E6F7EF;
+    --red:#D64545;
+    --red-bg:#FCEAEA;
+    --ink:#1A2035;
+    --muted:#6B7280;
+    --border:#E5E7EE;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'IBM Plex Sans Arabic', sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    min-height:100vh;
+  }
+  h1,h2,h3,.brand,.stat-value,.nav-title{
+    font-family:'Tajawal', sans-serif;
+  }
+  button{font-family:inherit;cursor:pointer;}
+  input,select,textarea{font-family:inherit;}
+
+  #app{display:flex;min-height:100vh;}
+
+  /* ===== Sidebar ===== */
+  #sidebar{
+    width:260px;
+    flex-shrink:0;
+    background:linear-gradient(180deg, var(--navy) 0%, var(--navy-light) 100%);
+    color:#fff;
+    display:flex;
+    flex-direction:column;
+    padding:22px 18px;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:28px;
+  }
+  .brand-mark{
+    width:40px;height:40px;border-radius:10px;
+    background:var(--gold);
+    display:flex;align-items:center;justify-content:center;
+    font-size:20px;font-weight:900;color:var(--navy);
+    flex-shrink:0;
+  }
+  .brand-text{font-size:16px;font-weight:700;line-height:1.35;}
+  .brand-text span{display:block;font-size:11px;font-weight:500;color:#B9C0D4;font-family:'IBM Plex Sans Arabic';}
+
+  nav.side-nav{display:flex;flex-direction:column;gap:4px;margin-bottom:auto;}
+  .nav-btn{
+    display:flex;align-items:center;gap:10px;
+    background:transparent;border:none;color:#C6CBDA;
+    padding:11px 12px;border-radius:10px;font-size:14.5px;font-weight:500;
+    text-align:right;width:100%;transition:background .15s, color .15s;
+  }
+  .nav-btn .ic{font-size:17px;width:20px;text-align:center;}
+  .nav-btn:hover{background:rgba(255,255,255,.06);color:#fff;}
+  .nav-btn.active{background:var(--gold);color:var(--navy);font-weight:700;}
+
+  .side-summary{
+    margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.12);
+  }
+  .side-summary .row{display:flex;justify-content:space-between;font-size:12.5px;color:#B9C0D4;margin-bottom:8px;}
+  .side-summary .row b{color:#fff;font-weight:700;}
+
+  /* ===== Main ===== */
+  #main{flex:1;padding:26px 32px;max-width:1180px;}
+  .page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:10px;}
+  .page-header h1{font-size:22px;margin:0;font-weight:900;}
+  .page-header p{margin:4px 0 0;color:var(--muted);font-size:13.5px;}
+
+  .btn{
+    border:none;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:700;
+    display:inline-flex;align-items:center;gap:6px;transition:transform .1s, opacity .15s;
+  }
+  .btn:active{transform:scale(.97);}
+  .btn-gold{background:var(--gold);color:var(--navy);}
+  .btn-gold:hover{background:var(--gold-dark);}
+  .btn-outline{background:#fff;color:var(--navy);border:1.5px solid var(--border);}
+  .btn-outline:hover{border-color:var(--gold);}
+  .btn-ghost{background:transparent;color:var(--muted);padding:6px 10px;font-weight:500;font-size:13px;}
+  .btn-danger{background:var(--red-bg);color:var(--red);}
+  .btn-green{background:var(--green-bg);color:var(--green);}
+  .btn-sm{padding:6px 12px;font-size:12.5px;border-radius:8px;}
+
+  .view{display:none;}
+  .view.active{display:block;}
+
+  /* Stat cards */
+  .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+  .stat-card{
+    background:var(--paper);border:1px solid var(--border);border-radius:14px;padding:18px;
+    position:relative;overflow:hidden;
+  }
+  .stat-card::before{
+    content:'';position:absolute;top:0;right:0;width:5px;height:100%;
+  }
+  .stat-card.c-red::before{background:var(--red);}
+  .stat-card.c-green::before{background:var(--green);}
+  .stat-card.c-gold::before{background:var(--gold);}
+  .stat-card.c-navy::before{background:var(--navy);}
+  .stat-label{font-size:12.5px;color:var(--muted);margin-bottom:8px;}
+  .stat-value{font-size:23px;font-weight:900;}
+
+  /* Cards / panels */
+  .panel{background:var(--paper);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:20px;}
+  .panel h3{margin:0 0 16px;font-size:16px;font-weight:700;}
+
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--ink);}
+  .field input, .field select, .field textarea{
+    width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:9px;
+    font-size:14px;background:#FAFBFD;color:var(--ink);
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{outline:none;border-color:var(--gold);background:#fff;}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+
+  /* Table */
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  th{text-align:right;padding:10px 12px;color:var(--muted);font-weight:600;font-size:12.5px;border-bottom:1.5px solid var(--border);}
+  td{padding:12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:#FAFBFD;}
+
+  .badge{display:inline-block;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700;}
+  .badge-red{background:var(--red-bg);color:var(--red);}
+  .badge-green{background:var(--green-bg);color:var(--green);}
+  .badge-gold{background:#FBF1DF;color:var(--gold-dark);}
+
+  .search-bar{display:flex;gap:10px;margin-bottom:16px;}
+  .search-bar input{flex:1;}
+
+  .empty-state{text-align:center;padding:40px 20px;color:var(--muted);}
+  .empty-state .ic{font-size:36px;margin-bottom:10px;}
+
+  /* Modal */
+  .modal-overlay{
+    display:none;position:fixed;inset:0;background:rgba(16,25,46,.55);
+    align-items:center;justify-content:center;z-index:100;padding:20px;
+  }
+  .modal-overlay.active{display:flex;}
+  .modal-box{background:#fff;border-radius:16px;padding:24px;width:100%;max-width:440px;max-height:90vh;overflow:auto;}
+  .modal-box h3{margin-top:0;}
+  .modal-actions{display:flex;gap:10px;margin-top:18px;justify-content:flex-start;}
+
+  /* Receipt (signature element) */
+  .receipt{
+    background:#fff;
+    border:1px solid var(--border);
+    padding:22px 20px 26px;
+    position:relative;
+    font-family:'IBM Plex Sans Arabic';
+  }
+  .receipt::after{
+    content:'';
+    position:absolute;left:0;right:0;bottom:0;height:12px;
+    background:
+      linear-gradient(-45deg, transparent 6px, #fff 6px) 0 6px,
+      linear-gradient(45deg, transparent 6px, #fff 6px) 0 6px;
+    background-color:var(--bg);
+    background-size:14px 14px;
+    background-repeat:repeat-x;
+  }
+  .receipt-head{text-align:center;border-bottom:2px dashed var(--border);padding-bottom:14px;margin-bottom:14px;}
+  .receipt-head .shop{font-family:'Tajawal';font-weight:900;font-size:18px;}
+  .receipt-head .sub{font-size:12px;color:var(--muted);margin-top:4px;}
+  .receipt-title{text-align:center;font-weight:700;font-size:14px;margin-bottom:16px;color:var(--gold-dark);letter-spacing:.5px;}
+  .receipt-row{display:flex;justify-content:space-between;font-size:13.5px;padding:6px 0;border-bottom:1px dotted var(--border);}
+  .receipt-row b{font-weight:700;}
+  .receipt-total{display:flex;justify-content:space-between;font-size:16px;font-weight:900;margin-top:14px;padding-top:10px;border-top:2px dashed var(--border);}
+  .receipt-foot{text-align:center;font-size:11px;color:var(--muted);margin-top:16px;}
+
+  /* Backup page */
+  .backup-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .drop-zone{
+    border:2px dashed var(--border);border-radius:12px;padding:26px;text-align:center;color:var(--muted);
+    font-size:13.5px;transition:border-color .15s;
+  }
+  .drop-zone.drag{border-color:var(--gold);color:var(--gold-dark);}
+
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    background:var(--navy);color:#fff;padding:12px 22px;border-radius:10px;font-size:13.5px;font-weight:600;
+    z-index:200;opacity:0;pointer-events:none;transition:opacity .25s, transform .25s;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px);}
+
+  #print-area{display:none;}
+
+  @media print{
+    body *{visibility:hidden;}
+    #print-area, #print-area *{visibility:visible;}
+    #print-area{display:block;position:absolute;top:0;right:0;left:0;}
+  }
+
+  @media (max-width:880px){
+    #app{flex-direction:column;}
+    #sidebar{width:100%;flex-direction:row;overflow-x:auto;padding:14px;}
+    nav.side-nav{flex-direction:row;}
+    .side-summary{display:none;}
+    .brand{margin-bottom:0;margin-left:14px;}
+    #main{padding:18px;}
+    .stats-grid{grid-template-columns:1fr 1fr;}
+    .field-row, .backup-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">📱</div>
+      <div class="brand-text" id="shopNameSidebar">متجر الأجهزة الذكية<span>سجل الديون</span></div>
+    </div>
+    <nav class="side-nav">
+      <button class="nav-btn active" data-view="dashboard"><span class="ic">🏠</span> لوحة التحكم</button>
+      <button class="nav-btn" data-view="customers"><span class="ic">👥</span> العملاء والديون</button>
+      <button class="nav-btn" data-view="addCustomer"><span class="ic">➕</span> إضافة عميل</button>
+      <button class="nav-btn" data-view="reports"><span class="ic">📊</span> التقارير</button>
+      <button class="nav-btn" data-view="backup"><span class="ic">💾</span> النسخ الاحتياطي</button>
+      <button class="nav-btn" data-view="settings"><span class="ic">⚙️</span> إعدادات المتجر</button>
+    </nav>
+    <div class="side-summary">
+      <div class="row"><span>إجمالي الديون المستحقة</span><b id="sideDebt">0</b></div>
+      <div class="row"><span>عدد العملاء</span><b id="sideCount">0</b></div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main id="main">
+
+    <!-- Dashboard -->
+    <section class="view active" id="view-dashboard">
+      <div class="page-header">
+        <div><h1>لوحة التحكم</h1><p>نظرة عامة سريعة على ديون المتجر</p></div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card c-red"><div class="stat-label">إجمالي الديون المستحقة</div><div class="stat-value" id="statOutstanding">0 د.ع</div></div>
+        <div class="stat-card c-green"><div class="stat-label">إجمالي المبالغ المحصّلة</div><div class="stat-value" id="statCollected">0 د.ع</div></div>
+        <div class="stat-card c-gold"><div class="stat-label">عدد العملاء المدينين</div><div class="stat-value" id="statCustomers">0</div></div>
+        <div class="stat-card c-navy"><div class="stat-label">عمليات هذا الشهر</div><div class="stat-value" id="statMonthOps">0</div></div>
+      </div>
+
+      <div class="panel">
+        <h3>أحدث العمليات</h3>
+        <div id="recentOpsWrap"><div class="empty-state"><div class="ic">🧾</div>لا توجد عمليات بعد. ابدأ بإضافة عميل جديد.</div></div>
+      </div>
+    </section>
+
+    <!-- Customers list -->
+    <section class="view" id="view-customers">
+      <div class="page-header">
+        <div><h1>العملاء والديون</h1><p>إدارة ديون كل عميل، تسجيل الدفعات، وطباعة الوصولات</p></div>
+        <button class="btn btn-gold" onclick="goTo('addCustomer')">➕ إضافة عميل جديد</button>
+      </div>
+      <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="ابحث بالاسم أو رقم الهاتف...">
+        <select id="filterStatus" style="width:180px;padding:10px 12px;border:1.5px solid var(--border);border-radius:9px;">
+          <option value="all">كل الحالات</option>
+          <option value="due">عليه دين</option>
+          <option value="clear">مسدد بالكامل</option>
+        </select>
+      </div>
+      <div class="panel" style="padding:0;overflow:auto;">
+        <table>
+          <thead><tr>
+            <th>العميل</th><th>الهاتف</th><th>إجمالي الدين</th><th>المدفوع</th><th>المتبقي</th><th>الحالة</th><th>إجراءات</th>
+          </tr></thead>
+          <tbody id="customersTableBody"></tbody>
+        </table>
+        <div id="customersEmpty" class="empty-state" style="display:none;"><div class="ic">👤</div>لا يوجد عملاء مطابقون.</div>
+      </div>
+    </section>
+
+    <!-- Add customer -->
+    <section class="view" id="view-addCustomer">
+      <div class="page-header"><div><h1>إضافة عميل جديد</h1><p>سجّل بيانات العميل ومبلغ الدين الأول (اختياري)</p></div></div>
+      <div class="panel" style="max-width:560px;">
+        <div class="field"><label>اسم العميل *</label><input id="newName" placeholder="مثال: أحمد كريم"></div>
+        <div class="field-row">
+          <div class="field"><label>رقم الهاتف</label><input id="newPhone" placeholder="07xxxxxxxxx"></div>
+          <div class="field"><label>تاريخ اليوم</label><input id="newDate" type="date"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>وصف الجهاز / الغرض من الدين</label><input id="newItem" placeholder="مثال: هاتف Samsung A55"></div>
+          <div class="field"><label>مبلغ الدين (د.ع)</label><input id="newAmount" type="number" min="0" placeholder="0"></div>
+        </div>
+        <div class="field"><label>ملاحظات</label><textarea id="newNotes" rows="2" placeholder="ملاحظات إضافية (اختياري)"></textarea></div>
+        <button class="btn btn-gold" onclick="createCustomer()">حفظ العميل</button>
+      </div>
+    </section>
+
+    <!-- Customer detail -->
+    <section class="view" id="view-detail">
+      <div class="page-header">
+        <div><h1 id="detailName">-</h1><p id="detailPhone">-</p></div>
+        <button class="btn btn-outline" onclick="goTo('customers')">→ رجوع للقائمة</button>
+      </div>
+      <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);">
+        <div class="stat-card c-red"><div class="stat-label">إجمالي الدين</div><div class="stat-value" id="detailTotal">0</div></div>
+        <div class="stat-card c-green"><div class="stat-label">المدفوع</div><div class="stat-value" id="detailPaid">0</div></div>
+        <div class="stat-card c-gold"><div class="stat-label">المتبقي</div><div class="stat-value" id="detailRemain">0</div></div>
+      </div>
+
+      <div class="panel">
+        <h3>إضافة عملية جديدة</h3>
+        <div class="field-row">
+          <div class="field"><label>نوع العملية</label>
+            <select id="opType"><option value="charge">دين جديد (بيع بالدين)</option><option value="payment">تسديد دفعة</option></select>
+          </div>
+          <div class="field"><label>المبلغ (د.ع)</label><input id="opAmount" type="number" min="0" placeholder="0"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>الوصف</label><input id="opDesc" placeholder="مثال: دفعة نقدية / جهاز آيفون 13"></div>
+          <div class="field"><label>التاريخ</label><input id="opDate" type="date"></div>
+        </div>
+        <button class="btn btn-gold" onclick="addOperation()">حفظ العملية</button>
+      </div>
+
+      <div class="panel" style="padding:0;overflow:auto;">
+        <h3 style="padding:20px 20px 0;">سجل العمليات</h3>
+        <table>
+          <thead><tr><th>التاريخ</th><th>النوع</th><th>الوصف</th><th>المبلغ</th><th>إجراءات</th></tr></thead>
+          <tbody id="opsTableBody"></tbody>
+        </table>
+        <div id="opsEmpty" class="empty-state" style="display:none;"><div class="ic">🧾</div>لا توجد عمليات مسجلة لهذا العميل.</div>
+      </div>
+    </section>
+
+    <!-- Reports -->
+    <section class="view" id="view-reports">
+      <div class="page-header">
+        <div><h1>التقارير</h1><p>تقرير شامل بجميع الديون لطباعته أو حفظه</p></div>
+        <button class="btn btn-gold" onclick="printFullReport()">🖨️ طباعة التقرير الكامل</button>
+      </div>
+      <div class="panel" style="padding:0;overflow:auto;">
+        <table>
+          <thead><tr><th>العميل</th><th>الهاتف</th><th>إجمالي الدين</th><th>المدفوع</th><th>المتبقي</th><th>الحالة</th></tr></thead>
+          <tbody id="reportTableBody"></tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <h3>ملخص عام</h3>
+        <div class="receipt-row"><span>إجمالي الديون المسجّلة</span><b id="rep_total">0 د.ع</b></div>
+        <div class="receipt-row"><span>إجمالي المحصّل</span><b id="rep_paid">0 د.ع</b></div>
+        <div class="receipt-total"><span>الإجمالي المتبقي</span><span id="rep_remain">0 د.ع</span></div>
+      </div>
+    </section>
+
+    <!-- Backup -->
+    <section class="view" id="view-backup">
+      <div class="page-header"><div><h1>النسخ الاحتياطي</h1><p>احفظ نسخة من بياناتك أو استعدها من ملف سابق</p></div></div>
+      <div class="backup-grid">
+        <div class="panel">
+          <h3>⬇️ تصدير نسخة احتياطية</h3>
+          <p style="color:var(--muted);font-size:13.5px;">يتم حفظ كل بيانات العملاء والديون في ملف JSON على جهازك، يمكنك استخدامه لاستعادة البيانات لاحقاً.</p>
+          <button class="btn btn-gold" onclick="exportBackup()">تنزيل نسخة احتياطية</button>
+        </div>
+        <div class="panel">
+          <h3>⬆️ استيراد نسخة احتياطية</h3>
+          <p style="color:var(--muted);font-size:13.5px;">اختر ملف نسخة احتياطية سابق لاستعادة البيانات. سيتم استبدال البيانات الحالية.</p>
+          <div class="drop-zone" id="dropZone">اسحب الملف هنا أو اضغط للاختيار
+            <input type="file" id="importFile" accept="application/json" style="display:none;">
+          </div>
+          <button class="btn btn-outline" style="margin-top:12px;" onclick="document.getElementById('importFile').click()">اختيار ملف</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>تلقائي</h3>
+        <p style="color:var(--muted);font-size:13.5px;margin:0;">يتم حفظ بياناتك تلقائياً في هذا المتصفح مع كل تعديل. تبقى النسخة الاحتياطية اليدوية وسيلتك لنقل البيانات أو حفظها خارجياً.</p>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section class="view" id="view-settings">
+      <div class="page-header"><div><h1>إعدادات المتجر</h1><p>تظهر هذه البيانات في رأس الوصولات والتقارير</p></div></div>
+      <div class="panel" style="max-width:520px;">
+        <div class="field"><label>اسم المتجر</label><input id="setShopName"></div>
+        <div class="field"><label>رقم الهاتف</label><input id="setShopPhone"></div>
+        <div class="field"><label>العنوان</label><input id="setShopAddress"></div>
+        <div class="field"><label>رمز العملة</label><input id="setCurrency" placeholder="د.ع"></div>
+        <button class="btn btn-gold" onclick="saveSettings()">حفظ الإعدادات</button>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Receipt Modal -->
+<div class="modal-overlay" id="receiptModal">
+  <div class="modal-box">
+    <div class="receipt" id="receiptContent"></div>
+    <div class="modal-actions">
+      <button class="btn btn-gold" onclick="doPrintReceipt()">🖨️ طباعة الوصل</button>
+      <button class="btn btn-outline" onclick="closeModal('receiptModal')">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal-box">
+    <h3 id="confirmText">هل أنت متأكد؟</h3>
+    <div class="modal-actions">
+      <button class="btn btn-danger" id="confirmYes">تأكيد الحذف</button>
+      <button class="btn btn-outline" onclick="closeModal('confirmModal')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="print-area"></div>
+
+<script>
+/* ===================== Data layer ===================== */
+let data = { shop:{name:'متجر الأجهزة الذكية', phone:'', address:'', currency:'د.ع'}, customers:[] };
+let currentCustomerId = null;
+const STORAGE_KEY = 'debt-store-data';
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function fmt(n){ return Number(n||0).toLocaleString('en-US'); }
+function money(n){ return fmt(n) + ' ' + (data.shop.currency || 'د.ع'); }
+
+async function loadData(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY);
+    if(res && res.value){ data = JSON.parse(res.value); }
+  }catch(e){ /* no saved data yet */ }
+  if(!data.shop) data.shop = {name:'متجر الأجهزة الذكية', phone:'', address:'', currency:'د.ع'};
+  if(!data.customers) data.customers = [];
+  renderAll();
+}
+
+async function saveData(){
+  try{ await window.storage.set(STORAGE_KEY, JSON.stringify(data)); }
+  catch(e){ showToast('تعذّر الحفظ التلقائي، جرّب تصدير نسخة احتياطية'); }
+}
+
+/* ===================== Navigation ===================== */
+function goTo(view, opts){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+view).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const navBtn = document.querySelector(`.nav-btn[data-view="${view}"]`);
+  if(navBtn) navBtn.classList.add('active');
+  if(view==='customers') renderCustomersTable();
+  if(view==='reports') renderReports();
+  if(view==='addCustomer'){ document.getElementById('newDate').value = todayStr(); }
+  if(view==='settings') fillSettings();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('.nav-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=> goTo(btn.dataset.view));
+});
+
+/* ===================== Calculations ===================== */
+function customerTotals(c){
+  let charge=0, paid=0;
+  (c.ops||[]).forEach(o=>{
+    if(o.type==='charge') charge += Number(o.amount);
+    else paid += Number(o.amount);
+  });
+  return { charge, paid, remain: charge - paid };
+}
+
+/* ===================== Render: Dashboard ===================== */
+function renderDashboard(){
+  let totalCharge=0, totalPaid=0, dueCustomers=0, monthOps=0;
+  const nowMonth = new Date().toISOString().slice(0,7);
+  let allOps = [];
+  data.customers.forEach(c=>{
+    const t = customerTotals(c);
+    totalCharge += t.charge; totalPaid += t.paid;
+    if(t.remain>0) dueCustomers++;
+    (c.ops||[]).forEach(o=>{
+      if((o.date||'').slice(0,7)===nowMonth) monthOps++;
+      allOps.push({...o, customerName:c.name});
+    });
+  });
+  document.getElementById('statOutstanding').textContent = money(totalCharge-totalPaid);
+  document.getElementById('statCollected').textContent = money(totalPaid);
+  document.getElementById('statCustomers').textContent = dueCustomers;
+  document.getElementById('statMonthOps').textContent = monthOps;
+  document.getElementById('sideDebt').textContent = money(totalCharge-totalPaid);
+  document.getElementById('sideCount').textContent = data.customers.length;
+
+  allOps.sort((a,b)=> (b.date||'').localeCompare(a.date||'') || (b.createdAt-a.createdAt));
+  const wrap = document.getElementById('recentOpsWrap');
+  if(allOps.length===0){
+    wrap.innerHTML = '<div class="empty-state"><div class="ic">🧾</div>لا توجد عمليات بعد. ابدأ بإضافة عميل جديد.</div>';
+  } else {
+    let rows = allOps.slice(0,8).map(o=>`
+      <tr><td>${o.date||''}</td><td>${o.customerName}</td>
+      <td>${o.type==='charge'?'<span class="badge badge-red">دين جديد</span>':'<span class="badge badge-green">تسديد</span>'}</td>
+      <td>${o.desc||''}</td><td>${money(o.amount)}</td></tr>`).join('');
+    wrap.innerHTML = `<table><thead><tr><th>التاريخ</th><th>العميل</th><th>النوع</th><th>الوصف</th><th>المبلغ</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+}
+
+/* ===================== Render: Customers table ===================== */
+function renderCustomersTable(){
+  const search = (document.getElementById('searchInput').value||'').trim().toLowerCase();
+  const filter = document.getElementById('filterStatus').value;
+  const tbody = document.getElementById('customersTableBody');
+  const emptyEl = document.getElementById('customersEmpty');
+  let rows = '';
+  let count = 0;
+  data.customers.forEach(c=>{
+    const t = customerTotals(c);
+    const matchesSearch = !search || c.name.toLowerCase().includes(search) || (c.phone||'').includes(search);
+    const matchesFilter = filter==='all' || (filter==='due' && t.remain>0) || (filter==='clear' && t.remain<=0);
+    if(!matchesSearch || !matchesFilter) return;
+    count++;
+    const statusBadge = t.remain>0 ? `<span class="badge badge-red">عليه ${money(t.remain)}</span>` : `<span class="badge badge-green">مسدد بالكامل</span>`;
+    rows += `<tr>
+      <td>${c.name}</td>
+      <td>${c.phone||'-'}</td>
+      <td>${money(t.charge)}</td>
+      <td>${money(t.paid)}</td>
+      <td>${money(t.remain)}</td>
+      <td>${statusBadge}</td>
+      <td>
+        <button class="btn btn-outline btn-sm" onclick="openCustomer('${c.id}')">عرض</button>
+        <button class="btn btn-danger btn-sm" onclick="confirmDeleteCustomer('${c.id}')">حذف</button>
+      </td>
+    </tr>`;
+  });
+  tbody.innerHTML = rows;
+  emptyEl.style.display = count===0 ? 'block' : 'none';
+}
+document.getElementById('searchInput').addEventListener('input', renderCustomersTable);
+document.getElementById('filterStatus').addEventListener('change', renderCustomersTable);
+
+/* ===================== Add customer ===================== */
+function createCustomer(){
+  const name = document.getElementById('newName').value.trim();
+  if(!name){ showToast('الرجاء إدخال اسم العميل'); return; }
+  const phone = document.getElementById('newPhone').value.trim();
+  const notes = document.getElementById('newNotes').value.trim();
+  const item = document.getElementById('newItem').value.trim();
+  const amount = Number(document.getElementById('newAmount').value || 0);
+  const date = document.getElementById('newDate').value || todayStr();
+
+  const c = { id: uid(), name, phone, notes, ops: [] };
+  if(amount>0){
+    c.ops.push({ id: uid(), type:'charge', amount, desc: item || 'دين جديد', date, createdAt: Date.now() });
+  }
+  data.customers.push(c);
+  saveData();
+  document.getElementById('newName').value='';
+  document.getElementById('newPhone').value='';
+  document.getElementById('newItem').value='';
+  document.getElementById('newAmount').value='';
+  document.getElementById('newNotes').value='';
+  showToast('تم إضافة العميل بنجاح');
+  openCustomer(c.id);
+}
+
+/* ===================== Customer detail ===================== */
+function openCustomer(id){
+  currentCustomerId = id;
+  const c = data.customers.find(x=>x.id===id);
+  if(!c) return;
+  document.getElementById('detailName').textContent = c.name;
+  document.getElementById('detailPhone').textContent = c.phone ? '📞 '+c.phone : 'لا يوجد رقم هاتف';
+  document.getElementById('opDate').value = todayStr();
+  renderCustomerDetail();
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-detail').classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  window.scrollTo(0,0);
+}
+
+function renderCustomerDetail(){
+  const c = data.customers.find(x=>x.id===currentCustomerId);
+  if(!c) return;
+  const t = customerTotals(c);
+  document.getElementById('detailTotal').textContent = money(t.charge);
+  document.getElementById('detailPaid').textContent = money(t.paid);
+  document.getElementById('detailRemain').textContent = money(t.remain);
+
+  const tbody = document.getElementById('opsTableBody');
+  const emptyEl = document.getElementById('opsEmpty');
+  const ops = [...(c.ops||[])].sort((a,b)=> (b.date||'').localeCompare(a.date||'') || (b.createdAt-a.createdAt));
+  if(ops.length===0){
+    tbody.innerHTML=''; emptyEl.style.display='block';
+  } else {
+    emptyEl.style.display='none';
+    tbody.innerHTML = ops.map(o=>`
+      <tr>
+        <td>${o.date||''}</td>
+        <td>${o.type==='charge'?'<span class="badge badge-red">دين جديد</span>':'<span class="badge badge-green">تسديد</span>'}</td>
+        <td>${o.desc||'-'}</td>
+        <td>${money(o.amount)}</td>
+        <td>
+          ${o.type==='payment' ? `<button class="btn btn-outline btn-sm" onclick="showReceipt('${c.id}','${o.id}')">🧾 وصل</button>` : ''}
+          <button class="btn btn-danger btn-sm" onclick="confirmDeleteOp('${c.id}','${o.id}')">حذف</button>
+        </td>
+      </tr>`).join('');
+  }
+}
+
+function addOperation(){
+  const c = data.customers.find(x=>x.id===currentCustomerId);
+  if(!c) return;
+  const type = document.getElementById('opType').value;
+  const amount = Number(document.getElementById('opAmount').value || 0);
+  const desc = document.getElementById('opDesc').value.trim();
+  const date = document.getElementById('opDate').value || todayStr();
+  if(amount<=0){ showToast('الرجاء إدخال مبلغ صحيح'); return; }
+
+  const op = { id: uid(), type, amount, desc, date, createdAt: Date.now() };
+  c.ops.push(op);
+  saveData();
+  document.getElementById('opAmount').value='';
+  document.getElementById('opDesc').value='';
+  renderCustomerDetail();
+  renderAll();
+  showToast(type==='payment' ? 'تم تسجيل الدفعة بنجاح' : 'تم تسجيل الدين بنجاح');
+  if(type==='payment'){ showReceipt(c.id, op.id); }
+}
+
+/* ===================== Delete ===================== */
+let pendingDelete = null;
+function confirmDeleteCustomer(id){
+  pendingDelete = { kind:'customer', id };
+  document.getElementById('confirmText').textContent = 'هل أنت متأكد من حذف هذا العميل وجميع عملياته؟';
+  document.getElementById('confirmModal').classList.add('active');
+}
+function confirmDeleteOp(customerId, opId){
+  pendingDelete = { kind:'op', customerId, opId };
+  document.getElementById('confirmText').textContent = 'هل أنت متأكد من حذف هذه العملية؟';
+  document.getElementById('confirmModal').classList.add('active');
+}
+document.getElementById('confirmYes').addEventListener('click', ()=>{
+  if(!pendingDelete) return closeModal('confirmModal');
+  if(pendingDelete.kind==='customer'){
+    data.customers = data.customers.filter(c=>c.id!==pendingDelete.id);
+    saveData(); renderAll(); goTo('customers');
+    showToast('تم حذف العميل');
+  } else if(pendingDelete.kind==='op'){
+    const c = data.customers.find(x=>x.id===pendingDelete.customerId);
+    if(c){ c.ops = c.ops.filter(o=>o.id!==pendingDelete.opId); saveData(); renderCustomerDetail(); renderAll(); }
+    showToast('تم حذف العملية');
+  }
+  pendingDelete = null;
+  closeModal('confirmModal');
+});
+function closeModal(id){ document.getElementById(id).classList.remove('active'); }
+
+/* ===================== Receipt ===================== */
+function showReceipt(customerId, opId){
+  const c = data.customers.find(x=>x.id===customerId);
+  const o = c.ops.find(x=>x.id===opId);
+  if(!c||!o) return;
+  const t = customerTotals(c);
+  document.getElementById('receiptContent').innerHTML = buildReceiptHTML(c, o, t);
+  document.getElementById('receiptModal').classList.add('active');
+}
+function buildReceiptHTML(c, o, t){
+  return `
+    <div class="receipt-head">
+      <div class="shop">${data.shop.name}</div>
+      <div class="sub">${data.shop.address||''} ${data.shop.phone? ' | '+data.shop.phone : ''}</div>
+    </div>
+    <div class="receipt-title">وصل استلام دين</div>
+    <div class="receipt-row"><span>اسم العميل</span><b>${c.name}</b></div>
+    <div class="receipt-row"><span>رقم الهاتف</span><b>${c.phone||'-'}</b></div>
+    <div class="receipt-row"><span>التاريخ</span><b>${o.date}</b></div>
+    <div class="receipt-row"><span>البيان</span><b>${o.desc||'دفعة نقدية'}</b></div>
+    <div class="receipt-total"><span>المبلغ المستلم</span><span>${money(o.amount)}</span></div>
+    <div class="receipt-row" style="margin-top:10px;"><span>إجمالي الدين المتبقي</span><b>${money(t.remain)}</b></div>
+    <div class="receipt-foot">شكراً لتعاملكم معنا</div>
+  `;
+}
+function doPrintReceipt(){
+  document.getElementById('print-area').innerHTML = `<div class="receipt">${document.getElementById('receiptContent').innerHTML}</div>`;
+  window.print();
+}
+
+/* ===================== Reports ===================== */
+function renderReports(){
+  const tbody = document.getElementById('reportTableBody');
+  let totalCharge=0, totalPaid=0;
+  let rows = data.customers.map(c=>{
+    const t = customerTotals(c);
+    totalCharge += t.charge; totalPaid += t.paid;
+    const statusBadge = t.remain>0 ? `<span class="badge badge-red">مدين</span>` : `<span class="badge badge-green">مسدد</span>`;
+    return `<tr><td>${c.name}</td><td>${c.phone||'-'}</td><td>${money(t.charge)}</td><td>${money(t.paid)}</td><td>${money(t.remain)}</td><td>${statusBadge}</td></tr>`;
+  }).join('');
+  tbody.innerHTML = rows || '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">لا توجد بيانات بعد</td></tr>';
+  document.getElementById('rep_total').textContent = money(totalCharge);
+  document.getElementById('rep_paid').textContent = money(totalPaid);
+  document.getElementById('rep_remain').textContent = money(totalCharge-totalPaid);
+}
+function printFullReport(){
+  let rows = data.customers.map(c=>{
+    const t = customerTotals(c);
+    return `<tr><td>${c.name}</td><td>${c.phone||'-'}</td><td>${money(t.charge)}</td><td>${money(t.paid)}</td><td>${money(t.remain)}</td></tr>`;
+  }).join('');
+  const totalCharge = data.customers.reduce((s,c)=>s+customerTotals(c).charge,0);
+  const totalPaid = data.customers.reduce((s,c)=>s+customerTotals(c).paid,0);
+  document.getElementById('print-area').innerHTML = `
+    <div style="font-family:'Tajawal',sans-serif;padding:20px;direction:rtl;">
+      <h2 style="text-align:center;margin-bottom:2px;">${data.shop.name}</h2>
+      <p style="text-align:center;color:#555;margin-top:0;">تقرير الديون الشامل - ${todayStr()}</p>
+      <table style="width:100%;border-collapse:collapse;font-family:'IBM Plex Sans Arabic';font-size:13px;">
+        <thead><tr style="background:#eee;">
+          <th style="padding:8px;border:1px solid #ccc;">العميل</th>
+          <th style="padding:8px;border:1px solid #ccc;">الهاتف</th>
+          <th style="padding:8px;border:1px solid #ccc;">إجمالي الدين</th>
+          <th style="padding:8px;border:1px solid #ccc;">المدفوع</th>
+          <th style="padding:8px;border:1px solid #ccc;">المتبقي</th>
+        </tr></thead>
+        <tbody>${rows.replace(/<td>/g,'<td style="padding:8px;border:1px solid #ccc;">')}</tbody>
+      </table>
+      <p style="margin-top:16px;font-weight:bold;">إجمالي الديون: ${money(totalCharge)} | إجمالي المحصّل: ${money(totalPaid)} | المتبقي: ${money(totalCharge-totalPaid)}</p>
+    </div>`;
+  window.print();
+}
+
+/* ===================== Backup ===================== */
+function exportBackup(){
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `نسخة_احتياطية_ديون_${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('تم تنزيل النسخة الاحتياطية');
+}
+function handleImportFile(file){
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const parsed = JSON.parse(e.target.result);
+      if(!parsed.customers) throw new Error('invalid');
+      data = parsed;
+      if(!data.shop) data.shop = {name:'متجر الأجهزة الذكية', phone:'', address:'', currency:'د.ع'};
+      saveData();
+      renderAll();
+      showToast('تم استيراد النسخة الاحتياطية بنجاح');
+    }catch(err){
+      showToast('ملف غير صالح، تأكد من اختيار ملف نسخة احتياطية صحيح');
+    }
+  };
+  reader.readAsText(file);
+}
+document.getElementById('importFile').addEventListener('change', e=>{
+  if(e.target.files[0]) handleImportFile(e.target.files[0]);
+});
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('click', ()=> document.getElementById('importFile').click());
+dropZone.addEventListener('dragover', e=>{ e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', ()=> dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e=>{
+  e.preventDefault(); dropZone.classList.remove('drag');
+  if(e.dataTransfer.files[0]) handleImportFile(e.dataTransfer.files[0]);
+});
+
+/* ===================== Settings ===================== */
+function fillSettings(){
+  document.getElementById('setShopName').value = data.shop.name || '';
+  document.getElementById('setShopPhone').value = data.shop.phone || '';
+  document.getElementById('setShopAddress').value = data.shop.address || '';
+  document.getElementById('setCurrency').value = data.shop.currency || 'د.ع';
+}
+function saveSettings(){
+  data.shop.name = document.getElementById('setShopName').value.trim() || 'متجر الأجهزة الذكية';
+  data.shop.phone = document.getElementById('setShopPhone').value.trim();
+  data.shop.address = document.getElementById('setShopAddress').value.trim();
+  data.shop.currency = document.getElementById('setCurrency').value.trim() || 'د.ع';
+  saveData();
+  renderAll();
+  showToast('تم حفظ إعدادات المتجر');
+}
+
+/* ===================== Toast ===================== */
+let toastTimer;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> t.classList.remove('show'), 2600);
+}
+
+/* ===================== Render all ===================== */
+function renderAll(){
+  document.getElementById('shopNameSidebar').innerHTML = `${data.shop.name}<span>سجل الديون</span>`;
+  renderDashboard();
+  renderCustomersTable();
+}
+
+loadData();
+</script>
+</body>
+</html>
